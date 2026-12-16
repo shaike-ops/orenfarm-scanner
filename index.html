@@ -1,0 +1,29 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>orenFarm Camera Test</title>
+</head>
+<body>
+<h2>orenFarm Camera Test</h2>
+<button onclick="startCamera()">Start Camera</button>
+<p id="status"></p>
+<video id="video" autoplay playsinline muted
+style="width:100%;max-width:500px"></video>
+<script>
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: "environment" } },
+      audio: false
+    });
+    document.getElementById("video").srcObject = stream;
+    document.getElementById("status").textContent = "Camera OK";
+  } catch(e) {
+    document.getElementById("status").textContent = e.name + ": " + e.message;
+  }
+}
+</script>
+</body>
+</html>
