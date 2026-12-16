@@ -1,27 +1,34 @@
-
 <!DOCTYPE html>
 <html>
 <head>
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>orenFarm Camera Test</title>
+<title>OrenFarm Scanner</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 </head>
-<body>
-<h2>orenFarm Camera Test</h2>
-<button onclick="startCamera()">Start Camera</button>
-<p id="status"></p>
-<video id="video" autoplay playsinline muted
-style="width:100%;max-width:500px"></video>
+<body style="font-family:Arial;text-align:center">
+<h2>OrenFarm Scanner</h2>
+<button onclick="startScan()">Start Scanner</button>
+<div id="reader" style="width:100%;max-width:500px;margin:auto"></div>
+<h2 id="result">Ready</h2>
+
 <script>
-async function startCamera() {
+let scanner;
+async function startScan() {
+  if (scanner) return;
+  scanner = new Html5Qrcode("reader");
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" } },
-      audio: false
-    });
-    document.getElementById("video").srcObject = stream;
-    document.getElementById("status").textContent = "Camera OK";
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 250 },
+      function(code) {
+        document.getElementById("result").textContent = code;
+        document.getElementById("result").style.color = "green";
+      }
+    );
   } catch(e) {
-    document.getElementById("status").textContent = e.name + ": " + e.message;
+    document.getElementById("result").textContent = String(e);
+    scanner = null;
   }
 }
 </script>
