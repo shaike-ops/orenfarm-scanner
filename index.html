@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -5,29 +6,116 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OrenFarm Scanner</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  text-align: center;
+  background: #f5f5f5;
+}
+button {
+  padding: 15px 25px;
+  font-size: 22px;
+}
+#reader {
+  width: 100%;
+  max-width: 500px;
+  margin: auto;
+}
+#result {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+</style>
 </head>
-<body style="font-family:Arial;text-align:center">
+<body>
 <h2>OrenFarm Scanner</h2>
+<h3 id="employee"></h3>
+<h3 id="count"></h3>
 <button onclick="startScan()">Start Scanner</button>
-<div id="reader" style="width:100%;max-width:500px;margin:auto"></div>
+<div id="reader"></div>
 <h2 id="result">Ready</h2>
 
 <script>
+const API = "https://script.google.com/macros/s/AKfycbyYdUSnAjuIJBWaHrR7f92l00R1oPGSvPoUWNjiJbrMVcmMTgxE_Va9DNghza3P0Jt0/exec";
+
+const emp = new URLSearchParams(location.search).get("emp");
+
+document.getElementById("employee").textContent =
+  "Employee: " + (emp || "Missing ID");
+
 let scanner;
+let busy = false;
+let lastCode = "";
+let lastTime = 0;
+
+function show(message, color) {
+  const result = document.getElementById("result");
+  result.textContent = message;
+  result.style.color = color;
+}
+
+async function sendScan(code) {
+  if (busy) return;
+  if (code === lastCode && Date.now() - lastTime < 5000) return;
+
+  busy = true;
+  lastCode = code;
+  show("Sending: " + code, "orange");
+
+  try {
+    const response = await fetch(API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        emp: emp,
+        box: code
+      })
+    });
+
+    const data = await response.json();
+
+    if (data.ok) {
+      show("Saved: " + code, "green");
+    } else {
+      show(data.dup ? "Duplicate: " + code :
+        (data.msg || "Rejected"), "red");
+    }
+
+    if (data.countToday !== undefined) {
+      document.getElementById("count").textContent =
+        "Today: " + data.countToday;
+    }
+
+  } catch (error) {
+    show("Save not confirmed: " + code, "red");
+  } finally {
+    lastTime = Date.now();
+    setTimeout(() => { busy = false; }, 1500);
+  }
+}
+
 async function startScan() {
+  if (!emp) {
+    show("Missing employee ID", "red");
+    return;
+  }
+
   if (scanner) return;
+
   scanner = new Html5Qrcode("reader");
+
   try {
     await scanner.start(
       { facingMode: "environment" },
       { fps: 10, qrbox: 250 },
       function(code) {
-        document.getElementById("result").textContent = code;
-        document.getElementById("result").style.color = "green";
+        sendScan(code.trim());
       }
     );
-  } catch(e) {
-    document.getElementById("result").textContent = String(e);
+  } catch (error) {
+    show(String(error), "red");
     scanner = null;
   }
 }
